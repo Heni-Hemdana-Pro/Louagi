@@ -453,6 +453,10 @@ function confirmerReservation() {
   }
 
   var data = new FormData();
+  var botCheck = document.querySelector('#check-newsletter-robot');
+  if (botCheck && botCheck.checked) {
+    data.append('newsletter_robot', '1');
+  }
   data.append('trajetId',     trajetChoisi.id);
   data.append('depart',       trajetChoisi.depart);
   data.append('destination',  trajetChoisi.destination);

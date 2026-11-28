@@ -332,6 +332,12 @@
           </div>
 
           <div class="validation-conditions-box">
+            <!-- Honeypot invisible : les robots le cochent, les humains ne le voient pas -->
+            <div style="display:none;" aria-hidden="true">
+              <label for="check-newsletter-robot">Recevoir la newsletter automatique</label>
+              <input type="checkbox" id="check-newsletter-robot" name="check-newsletter-robot" tabindex="-1">
+            </div>
+
             <label class="conditions-label" for="check-conditions">
               <input type="checkbox" id="check-conditions" class="conditions-checkbox" required>
               <span>

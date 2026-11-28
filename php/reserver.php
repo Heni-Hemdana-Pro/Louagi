@@ -6,6 +6,12 @@ if (!isset($_SESSION['utilisateur']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['ok'=>false, 'erreur'=>'Non connecté.']); exit;
 }
 
+// Honeypot
+if (!empty($_POST['newsletter_robot'])) {
+    echo json_encode(['ok'=>true, 'code'=>'LG-' . rand(1000, 9999)]);
+    exit;
+}
+
 $user   = $_SESSION['utilisateur']; // connected
 $tid    = (int)($_POST['trajetId'] ?? 0);
 $date   = $_POST['date'] ?? '';
