@@ -20,11 +20,14 @@ if (!$tid || !$date || !$place || !$dep || !$dest) {
     echo json_encode(['ok'=>false, 'erreur'=>'Données manquantes.']); exit;
 }
 
-// race condition pas traite 
+// race condition 
 $pdo   = getDB();
-$check = $pdo->prepare('SELECT id FROM reservations WHERE trajet_id=:t AND date_voyage=:d AND place=:p');
+$pdo->beginTransaction();
+
+$check = $pdo->prepare('SELECT id FROM reservations WHERE trajet_id=:t AND date_voyage=:d AND place=:p FOR UPDATE'); // blockage avec for update
 $check->execute([':t'=>$tid, ':d'=>$date, ':p'=>$place]);
 if ($check->fetch()) {
+    $pdo->rollBack();
     echo json_encode(['ok'=>false, 'erreur'=>'Place déjà réservée.']); exit;
 }
 
@@ -33,5 +36,12 @@ $ins  = $pdo->prepare(
     'INSERT INTO reservations (utilisateur_id,trajet_id,depart,destination,date_voyage,heure,place,prix,mode_paiement,code)
      VALUES (:u,:t,:dep,:dest,:d,:h,:p,:prix,:m,:c)'
 );
-$ins->execute([':u'=>$user['id'],':t'=>$tid,':dep'=>$dep,':dest'=>$dest,':d'=>$date,':h'=>$heure,':p'=>$place,':prix'=>$prix,':m'=>$mode,':c'=>$code]);
-echo json_encode(['ok'=>true, 'code'=>$code]);
+
+try {
+    $ins->execute([':u'=>$user['id'],':t'=>$tid,':dep'=>$dep,':dest'=>$dest,':d'=>$date,':h'=>$heure,':p'=>$place,':prix'=>$prix,':m'=>$mode,':c'=>$code]);
+    $pdo->commit();
+    echo json_encode(['ok'=>true, 'code'=>$code]);
+} catch (PDOException $e) {
+    $pdo->rollBack();
+    echo json_encode(['ok'=>false, 'erreur'=>'Place déjà réservée.']);
+}

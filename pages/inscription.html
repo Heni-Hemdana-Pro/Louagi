@@ -52,6 +52,12 @@
           <div id="message-erreur" class="alert alert--error cache" role="alert"></div>
 
           <form id="form-inscription" novalidate>
+            <!-- Honeypot anti-spam : invisible pour les humains, rempli par les bots -->
+            <div style="display:none;" aria-hidden="true">
+              <label for="site_web">form</label>
+              <input type="text" id="site_web" name="site_web" tabindex="-1" autocomplete="off">
+            </div>
+
             <div class="form-field">
               <label for="nom" class="form-label">Nom complet</label>
               <input type="text" id="nom" name="nom" class="form-control" placeholder="Ex. Yassine Ben Salah" required>

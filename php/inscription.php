@@ -4,6 +4,12 @@ require_once 'config.php';
 header('Content-Type: application/json');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { echo json_encode(['ok'=>false]); exit; }
 
+
+if (!empty($_POST['site_web'])) {
+    echo json_encode(['ok' => true, 'message' => 'Compte créé avec succès !']);
+    exit;
+}
+
 $nom   = trim($_POST['nom'] ?? '');
 $email = trim(strtolower($_POST['email'] ?? ''));
 $tel   = trim($_POST['telephone'] ?? '');
