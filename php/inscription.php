@@ -20,22 +20,13 @@ if ($mdp !== $conf) {
 $pdo  = getDB();
 $stmt = $pdo->prepare('SELECT id FROM utilisateurs WHERE email = :e');
 $stmt->execute([':e' => $email]);
-if ($stmt->fetch()) {
+if ($stmt->fetch()) { // tester si email existe 
     echo json_encode(['ok'=>false, 'erreur'=>'Un compte existe déjà avec cet email.']); exit;
 }
 
 $hash = password_hash($mdp, PASSWORD_DEFAULT);
-$ins  = $pdo->prepare('INSERT INTO utilisateurs (nom, email, telephone, mot_de_passe) VALUES (:n, :e, :t, :m) RETURNING id');
+$ins  = $pdo->prepare('INSERT INTO utilisateurs (nom, email, telephone, mot_de_passe) VALUES (:n, :e, :t, :m) RETURNING id'); // auto gen id
 $ins->execute([':n'=>$nom, ':e'=>$email, ':t'=>$tel ?: null, ':m'=>$hash]);
-$newId = (int)$ins->fetchColumn();
+$newId = (int)$ins->fetchColumn(); // id nouvel user
 
-// Connexion automatique immédiate après inscription
-session_regenerate_id(true);
-$_SESSION['utilisateur'] = [
-    'id'        => $newId,
-    'nom'       => $nom,
-    'email'     => $email,
-    'telephone' => $tel
-];
-
-echo json_encode(['ok'=>true, 'utilisateur'=>$_SESSION['utilisateur']]);
+echo json_encode(['ok'=>true, 'message'=>'Compte créé avec succès !']);

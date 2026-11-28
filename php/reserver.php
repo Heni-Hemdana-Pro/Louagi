@@ -6,7 +6,7 @@ if (!isset($_SESSION['utilisateur']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['ok'=>false, 'erreur'=>'Non connecté.']); exit;
 }
 
-$user   = $_SESSION['utilisateur'];
+$user   = $_SESSION['utilisateur']; // connected
 $tid    = (int)($_POST['trajetId'] ?? 0);
 $date   = $_POST['date'] ?? '';
 $place  = (int)($_POST['place'] ?? 0);
@@ -20,6 +20,7 @@ if (!$tid || !$date || !$place || !$dep || !$dest) {
     echo json_encode(['ok'=>false, 'erreur'=>'Données manquantes.']); exit;
 }
 
+// race condition pas traite 
 $pdo   = getDB();
 $check = $pdo->prepare('SELECT id FROM reservations WHERE trajet_id=:t AND date_voyage=:d AND place=:p');
 $check->execute([':t'=>$tid, ':d'=>$date, ':p'=>$place]);

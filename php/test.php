@@ -1,5 +1,4 @@
 <?php
-// test.php — Diagnostic complet Louagi BDD & Session
 require_once 'config.php';
 session_start();
 
@@ -9,13 +8,13 @@ try {
     $pdo = getDB();
     echo "=== 1. CONNEXION POSTGRESQL ===\n";
     $v = $pdo->query("SELECT version()")->fetchColumn();
-    echo "✅ Connecté : " . substr($v, 0, 50) . "...\n\n";
+    echo "Connecté : " . substr($v, 0, 50) . "...\n\n";
 
     echo "=== 2. SESSION PHP ACTUELLE ===\n";
     if (isset($_SESSION['utilisateur'])) {
-        echo "✅ Connecté en tant que : " . json_encode($_SESSION['utilisateur'], JSON_UNESCAPED_UNICODE) . "\n\n";
+        echo "Connecté en tant que : " . json_encode($_SESSION['utilisateur'], JSON_UNESCAPED_UNICODE) . "\n\n";
     } else {
-        echo "⚠️ Aucune session active (null)\n\n";
+        echo "Aucune session active (null)\n\n";
     }
 
     echo "=== 3. TABLE UTILISATEURS ===\n";
@@ -33,5 +32,5 @@ try {
         echo " - [#" . $r['id'] . "] Code: " . $r['code'] . " | " . $r['depart'] . " -> " . $r['destination'] . " | Place: " . $r['place'] . " | User ID: " . $r['utilisateur_id'] . "\n";
     }
 } catch (Exception $e) {
-    echo "❌ Erreur : " . $e->getMessage() . "\n";
+    echo "Erreur : " . $e->getMessage() . "\n";
 }

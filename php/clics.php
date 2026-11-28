@@ -23,8 +23,6 @@ if (empty($bouton) || mb_strlen($bouton) > 80) {
 
 try {
     $pdo = getDB();
-
-    // PostgreSQL : INSERT ... ON CONFLICT DO UPDATE (upsert)
     $stmt = $pdo->prepare(
         "INSERT INTO compteur_clics (bouton, total, derniere_maj)
          VALUES (:bouton, 1, NOW())
@@ -42,4 +40,3 @@ try {
     http_response_code(500);
     echo json_encode(['ok' => false, 'erreur' => 'Erreur base de données.']);
 }
-

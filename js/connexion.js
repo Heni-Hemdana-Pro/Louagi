@@ -22,4 +22,14 @@ function seConnecter(event) {
     });
 }
 
+// Afficher message si redirection après inscription réussie
+var urlParams = new URLSearchParams(window.location.search);
+if (urlParams.get('inscrit') === '1') {
+  var msgSucces = document.querySelector('#message-succes');
+  if (msgSucces) {
+    msgSucces.textContent = 'Votre compte a été créé avec succès ! Connectez-vous pour continuer.';
+    msgSucces.classList.remove('cache');
+  }
+}
+
 document.querySelector('#form-connexion').addEventListener('submit', seConnecter);

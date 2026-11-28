@@ -8,9 +8,8 @@ function creerCompte(event) {
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (res.ok) {
-        localStorage.setItem('louagi_session', JSON.stringify(res.utilisateur));
-        sessionStorage.setItem('louagi_session', JSON.stringify(res.utilisateur));
-        window.location.href = 'reservation.html';
+        // Redirection vers la page de connexion avec indication de succès
+        window.location.href = 'connexion.html?inscrit=1';
       } else {
         messageErreur.textContent = res.erreur || 'Erreur lors de l\'inscription.';
         messageErreur.classList.remove('cache');

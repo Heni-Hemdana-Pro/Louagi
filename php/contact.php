@@ -4,21 +4,17 @@ require_once 'config.php';
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 
-// Uniquement POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(['ok' => false, 'erreur' => 'Méthode non autorisée.']);
     exit;
 }
-
-// ---- Anti-spam : champ honeypot ----
+ // Bot detect
 if (!empty($_POST['site_web'])) {
-    // Bot détecté → répondre ok sans rien faire
     echo json_encode(['ok' => true]);
     exit;
 }
 
-// ---- Récupération et nettoyage des données ----
 function clean(string $val): string {
     return htmlspecialchars(strip_tags(trim($val)), ENT_QUOTES, 'UTF-8');
 }
@@ -30,7 +26,7 @@ $sujet     = clean($_POST['sujet']     ?? '');
 $message   = clean($_POST['message']   ?? '');
 $ip        = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? 'inconnue';
 
-// ---- Validation côté serveur ----
+// validation cote serveur
 $erreurs = [];
 
 if (mb_strlen($nom) < 2)
@@ -55,7 +51,7 @@ if (!empty($erreurs)) {
     exit;
 }
 
-// ---- Anti-spam : rate-limiting par IP (max 3 messages/heure) ----
+// rate-limiting par IP
 try {
     $pdo = getDB();
     $stmt = $pdo->prepare(
@@ -72,7 +68,6 @@ try {
         exit;
     }
 
-    // ---- Insertion en base ----
     $insert = $pdo->prepare(
         "INSERT INTO messages_contact (nom, email, telephone, sujet, message, ip_expediteur)
          VALUES (:nom, :email, :telephone, :sujet, :message, :ip)"
@@ -92,12 +87,11 @@ try {
     exit;
 }
 
-// ---- Envoi email (simulation locale XAMPP) ----
+// simulation local
 $destinataire = 'admin@louagi.tn';
 $sujet_mail   = '[Louagi] Nouveau message : ' . $sujet;
 $corps        = "Nom : $nom\nEmail : $email\nTéléphone : $telephone\nSujet : $sujet\n\nMessage :\n$message\n\nIP : $ip";
 $headers      = "From: noreply@louagi.tn\r\nReply-To: $email\r\nContent-Type: text/plain; charset=UTF-8";
-@mail($destinataire, $sujet_mail, $corps, $headers); // @ = pas bloquant si mail désactivé localement
+@mail($destinataire, $sujet_mail, $corps, $headers);
 
-// ---- Réponse succès ----
 echo json_encode(['ok' => true, 'message' => 'Message enregistré avec succès !']);
