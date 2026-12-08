@@ -2,14 +2,15 @@
 session_start();
 require_once 'config.php';
 header('Content-Type: application/json');
-if (!isset($_SESSION['utilisateur']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(['ok'=>false, 'erreur'=>'Non connecté.']); exit;
-}
 
-// Honeypot
+// Honeypot anti-bot en priorité : si la checkbox cachée a été cochée, on trompe le robot direct
 if (!empty($_POST['newsletter_robot'])) {
     echo json_encode(['ok'=>true, 'code'=>'LG-' . rand(1000, 9999)]);
     exit;
+}
+
+if (!isset($_SESSION['utilisateur']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    echo json_encode(['ok'=>false, 'erreur'=>'Non connecté.']); exit;
 }
 
 $user   = $_SESSION['utilisateur']; // connected
