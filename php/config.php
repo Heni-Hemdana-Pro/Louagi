@@ -48,7 +48,13 @@ define('DB_PASS', getenv('DB_PASS') ?: 'heni2kkk3');
 function getDB(): PDO {
     static $pdo = null;
     if ($pdo === null) {
-        $databaseUrl = getenv('DATABASE_URL') ?: '';
+        $databaseUrl = trim((string)(getenv('DATABASE_URL') ?: ($_ENV['DATABASE_URL'] ?? $_SERVER['DATABASE_URL'] ?? '')));
+        // Nettoyer si copié par erreur avec "psql '...'" ou des guillemets
+        if (stripos($databaseUrl, 'psql ') === 0) {
+            $databaseUrl = trim(substr($databaseUrl, 5));
+        }
+        $databaseUrl = trim($databaseUrl, " \t\n\r\0\x0B'\"");
+
         if ($databaseUrl !== '') {
             $parts = parse_url($databaseUrl);
             $host  = $parts['host'] ?? DB_HOST;
@@ -56,9 +62,7 @@ function getDB(): PDO {
             $db    = ltrim($parts['path'] ?? '', '/');
             $user  = rawurldecode($parts['user'] ?? '');
             $pass  = rawurldecode($parts['pass'] ?? '');
-            $query = [];
-            parse_str($parts['query'] ?? '', $query);
-            $sslmode = $query['sslmode'] ?? 'require';
+            $sslmode = 'require';
 
             // Compatibilité libpq ancienne (sans SNI) sur Neon : passer l'endpoint ID
             $options = '';
@@ -84,6 +88,7 @@ function getDB(): PDO {
                 PDO::ATTR_EMULATE_PREPARES   => false,
             ]);
         } catch (PDOException $e) {
+            error_log('Louagi DB error: ' . $e->getMessage());
             http_response_code(500);
             echo json_encode(['ok' => false, 'erreur' => 'Connexion BDD échouée.']);
             exit;

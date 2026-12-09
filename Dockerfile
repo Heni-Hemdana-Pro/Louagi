@@ -1,7 +1,7 @@
 FROM php:8.2-apache
 
-# Installer la librairie client PostgreSQL (libpq) et l'extension pdo_pgsql pour Neon
-RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev \
+# Installer la librairie client PostgreSQL (libpq), ca-certificates et l'extension pdo_pgsql pour Neon
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev ca-certificates \
     && docker-php-ext-install pdo_pgsql \
     && rm -rf /var/lib/apt/lists/*
 

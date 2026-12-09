@@ -1,4 +1,4 @@
-window.LOUAGI_BACKEND_URL = 'https://VOTRE-BACKEND.onrender.com';
+window.LOUAGI_BACKEND_URL = 'https://louagi-backend.onrender.com';
 
 function apiUrl(endpoint) {
   var h = window.location.hostname;
