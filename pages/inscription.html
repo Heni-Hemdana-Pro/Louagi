@@ -59,6 +59,33 @@
             </div>
 
             <div class="form-field">
+              <span class="form-label">Type de compte</span>
+              <div class="role-selector" role="radiogroup" aria-label="Type de compte">
+                <label class="role-option actif" id="label-role-client">
+                  <input type="radio" name="role" value="client" checked>
+                  <span class="role-icon">🧳</span>
+                  <span class="role-text">
+                    <strong>Passager</strong>
+                    <small>Réserver un louage</small>
+                  </span>
+                </label>
+                <label class="role-option" id="label-role-chauffeur">
+                  <input type="radio" name="role" value="chauffeur">
+                  <span class="role-icon">🚐</span>
+                  <span class="role-text">
+                    <strong>Chauffeur</strong>
+                    <small>Publier mes trajets</small>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-field cache" id="champ-matricule-wrap">
+              <label for="matricule" class="form-label">Matricule du louage (optionnel)</label>
+              <input type="text" id="matricule" name="matricule" class="form-control" placeholder="Ex. 185 TU 4521">
+            </div>
+
+            <div class="form-field">
               <label for="nom" class="form-label">Nom complet</label>
               <input type="text" id="nom" name="nom" class="form-control" placeholder="Ex. Yassine Ben Salah" required>
             </div>

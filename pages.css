@@ -33,6 +33,17 @@ body.page-app .page-subtitle { color: #F1F5F9; font-size: 1.05rem; font-weight: 
 .auth-footer a { color: var(--primary); font-weight: 700; text-decoration: underline; }
 .auth-footer a:hover { color: var(--accent-hover); }
 
+/* Sélecteur de rôle (Passager / Chauffeur) */
+.role-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.role-option { position: relative; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid var(--border); border-radius: var(--r-md); cursor: pointer; background: #FFFFFF; transition: all var(--tr); }
+.role-option input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+.role-option:hover { border-color: var(--primary); }
+.role-option.actif { border-color: var(--accent); background: #FFFDF5; box-shadow: 0 4px 14px rgba(245,183,0,0.22); }
+.role-icon { font-size: 1.45rem; line-height: 1; }
+.role-text { display: flex; flex-direction: column; }
+.role-text strong { font-size: 0.92rem; color: var(--primary); font-family: var(--font-title); }
+.role-text small { font-size: 0.74rem; color: var(--text-muted); }
+
 /* Formulaires */
 .form-field { margin-bottom: 20px; }
 .form-label { display: block; font-weight: 600; font-size: 0.9rem; color: var(--primary-dark); margin-bottom: 6px; }
@@ -67,7 +78,7 @@ body.page-app .page-subtitle { color: #F1F5F9; font-size: 1.05rem; font-weight: 
 
 /* Trajets */
 .trajets-list { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
-.trajet-card { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; background: rgba(255,255,255,0.92); border: 1.5px solid rgba(226,232,240,0.9); border-radius: var(--r-md); box-shadow: 0 2px 8px rgba(11,60,93,0.04); transition: all var(--tr); }
+.trajet-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 24px; background: rgba(255,255,255,0.92); border: 1.5px solid rgba(226,232,240,0.9); border-radius: var(--r-md); box-shadow: 0 2px 8px rgba(11,60,93,0.04); transition: all var(--tr); }
 .trajet-card:hover { border-color: var(--accent); box-shadow: 0 10px 24px rgba(11,60,93,0.1); background: #FFFFFF; transform: translateY(-2px); }
 .trajet-heure { font-family: var(--font-title); font-size: 1.35rem; font-weight: 700; color: var(--primary); }
 .trajet-villes { font-weight: 500; color: var(--text); font-size: 1rem; }
@@ -171,6 +182,72 @@ body.page-app .page-subtitle { color: #F1F5F9; font-size: 1.05rem; font-weight: 
 .conditions-checkbox { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; cursor: pointer; }
 .paiement-actions { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 10px; }
 .status-pill--warning { background: #FEF3C7; color: #B45309; }
+.status-pill--danger { background: #FEE2E2; color: #991B1B; }
+
+/* Back-Office Chauffeur */
+.chauffeur-wrapper { width: 100%; max-width: 980px; margin: 0 auto; }
+.nav-badge-role { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: var(--r-pill); background: var(--accent-light); color: var(--primary-dark); font-weight: 700; font-size: 0.85rem; }
+.live-status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--r-pill); background: rgba(22, 101, 52, 0.88); color: #ECFDF5; font-size: 0.82rem; font-weight: 600; margin-bottom: 12px; border: 1px solid rgba(110, 231, 183, 0.5); }
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); animation: livePulse 1.6s infinite; }
+@keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); } 70% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
+
+.chauffeur-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: rgba(255,255,255,0.96); border-radius: var(--r-lg); padding: 18px 22px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 6px; border: 1px solid rgba(255,255,255,0.9); }
+.stat-label { font-size: 0.82rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+.stat-value { font-family: var(--font-title); font-size: 1.9rem; font-weight: 700; color: var(--primary); line-height: 1.1; }
+.stat-value--accent { color: #B45309; }
+.stat-value--success { color: #15803D; }
+
+.chauffeur-tabs { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+.chauffeur-tab { background: rgba(255,255,255,0.9); border: 2px solid transparent; padding: 12px 24px; border-radius: var(--r-pill); font-family: var(--font-title); font-weight: 700; font-size: 0.95rem; color: var(--primary); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all var(--tr); box-shadow: 0 6px 16px rgba(0,0,0,0.18); }
+.chauffeur-tab:hover { background: #FFFFFF; transform: translateY(-2px); }
+.chauffeur-tab.actif { background: var(--accent); color: var(--primary-dark); border-color: #FFFFFF; box-shadow: 0 8px 22px rgba(245,183,0,0.45); }
+.tab-count { background: var(--primary); color: #FFFFFF; font-size: 0.75rem; padding: 2px 8px; border-radius: var(--r-pill); }
+
+.chauffeur-inline-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dashboard-header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+
+.chauffeur-trajets-grid { display: flex; flex-direction: column; gap: 20px; }
+.chauffeur-trajet-card { background: #F8FAFC; border: 1.5px solid var(--border); border-radius: var(--r-lg); padding: 22px; transition: border-color var(--tr), box-shadow var(--tr); }
+.chauffeur-trajet-card:hover { border-color: var(--accent); box-shadow: 0 10px 24px rgba(11,60,93,0.08); background: #FFFFFF; }
+.chauffeur-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.chauffeur-route { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--font-title); font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+.chauffeur-route small { font-family: var(--font-body); font-weight: 500; font-size: 0.86rem; color: var(--text-muted); }
+.route-arrow { color: var(--accent-hover); font-weight: 700; }
+.chauffeur-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.9rem; color: var(--text-muted); }
+.chauffeur-card-badges { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.chauffeur-note-box { background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; border-radius: var(--r-md); padding: 10px 14px; font-size: 0.88rem; margin-bottom: 14px; }
+.trajet-note-client { font-size: 0.83rem; color: #92400E; background: #FFFBEB; border-radius: var(--r-sm); padding: 5px 10px; margin-top: 6px; display: inline-block; border: 1px solid #FDE68A; }
+
+.mini-sieges-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--r-md); margin-bottom: 14px; }
+.mini-sieges-label { font-size: 0.82rem; font-weight: 700; color: var(--primary-dark); }
+.mini-sieges-list { display: flex; gap: 6px; flex-wrap: wrap; }
+.mini-siege { width: 28px; height: 28px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+.mini-siege--libre { background: #EFF6FF; color: #1D4ED8; border: 1.5px solid #93C5FD; }
+.mini-siege--occupe { background: var(--accent); color: var(--primary-dark); border: 1.5px solid #D97706; }
+.mini-sieges-resume { margin-left: auto; font-size: 0.82rem; font-weight: 600; color: var(--text-muted); }
+
+.chauffeur-no-res { font-size: 0.88rem; color: var(--text-light); font-style: italic; margin: 4px 0 0; }
+.chauffeur-res-table-wrap { overflow-x: auto; }
+.chauffeur-res-table { width: 100%; border-collapse: collapse; background: #FFFFFF; border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--border); font-size: 0.88rem; }
+.chauffeur-res-table th, .chauffeur-res-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+.chauffeur-res-table th { background: #F1F5F9; color: var(--primary-dark); font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.4px; }
+.chauffeur-res-table tr:last-child td { border-bottom: none; }
+
+/* Filtrage Gouvernorat vs Délégation (étape 1 réservation) */
+.filtre-recherche-bar { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 26px; padding: 14px 18px; background: #F8FAFC; border: 1.5px solid var(--border); border-radius: var(--r-lg); }
+.filtre-boutons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.filtre-btn { background: #FFFFFF; border: 1.5px solid var(--border); color: var(--primary); font-family: var(--font-title); font-weight: 600; font-size: 0.88rem; padding: 9px 18px; border-radius: var(--r-pill); cursor: pointer; transition: all var(--tr); }
+.filtre-btn:hover { border-color: var(--primary); background: rgba(11, 60, 93, 0.04); }
+.filtre-btn.actif { background: var(--primary); color: #FFFFFF; border-color: var(--primary); box-shadow: 0 4px 12px rgba(11, 60, 93, 0.22); }
+.filtre-deleg-info { font-size: 0.85rem; color: #92400E; background: #FFFBEB; border: 1px solid #FDE68A; padding: 5px 14px; border-radius: var(--r-pill); }
+
+@media screen and (max-width: 767px) {
+  .chauffeur-stats-grid { grid-template-columns: 1fr; }
+  .chauffeur-inline-fields { grid-template-columns: 1fr; }
+  .mini-sieges-resume { margin-left: 0; width: 100%; }
+}
 
 /* Billet */
 .ticket-confirmation { max-width: 520px; margin: 0 auto; background: rgba(255,255,255,0.96); border: 2px solid rgba(226,232,240,0.9); border-radius: var(--r-xl); overflow: hidden; box-shadow: 0 20px 45px rgba(11,60,93,0.16); text-align: center; }

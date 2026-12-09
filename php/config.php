@@ -1,5 +1,7 @@
 <?php
 
+date_default_timezone_set('Africa/Tunis');
+
 define('DB_HOST', 'localhost');
 define('DB_PORT', '5432');
 define('DB_NAME', 'louagi_db');

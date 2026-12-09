@@ -1,3 +1,13 @@
+// Gestion visuelle du sélecteur de rôle (Passager / Chauffeur)
+document.querySelectorAll('input[name="role"]').forEach(function(radio) {
+  radio.addEventListener('change', function() {
+    var estChauffeur = radio.value === 'chauffeur';
+    document.querySelector('#label-role-client').classList.toggle('actif', !estChauffeur);
+    document.querySelector('#label-role-chauffeur').classList.toggle('actif', estChauffeur);
+    document.querySelector('#champ-matricule-wrap').classList.toggle('cache', !estChauffeur);
+  });
+});
+
 // Crée un compte via fetch → php/inscription.php
 function creerCompte(event) {
   event.preventDefault();

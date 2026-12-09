@@ -16,12 +16,13 @@
 
   <!-- Feuilles de style -->
   <link rel="stylesheet" href="../style.css">
-  <link rel="stylesheet" href="../pages.css?v=4">
-  <link rel="stylesheet" href="../map.css?v=1">
+  <link rel="stylesheet" href="../pages.css?v=6">
+  <link rel="stylesheet" href="../map.css?v=2">
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
   <script src="../js/stockage.js?v=4" defer></script>
-  <script src="../js/reservation.js?v=5" defer></script>
+  <script src="../js/carte-tunisie.js?v=1" defer></script>
+  <script src="../js/reservation.js?v=7" defer></script>
 </head>
 <body class="page-app">
 
@@ -176,8 +177,23 @@
             </div>
           </div>
 
+          <!-- Barre de filtrage Gouvernorat vs Délégation -->
+          <div id="filtre-recherche-bar" class="filtre-recherche-bar cache">
+            <div class="filtre-boutons" role="group" aria-label="Mode de filtrage">
+              <button type="button" id="btn-filtre-gouv" class="filtre-btn actif" onclick="changerModeFiltre('gouvernorat')">
+                Gouvernorat (tous les trajets)
+              </button>
+              <button type="button" id="btn-filtre-deleg" class="filtre-btn" onclick="changerModeFiltre('delegation')">
+                Délégation exacte
+              </button>
+            </div>
+            <div id="filtre-deleg-info" class="filtre-deleg-info cache">
+              Filtrage exact : <strong id="filtre-deleg-texte">-</strong>
+            </div>
+          </div>
+
           <!-- Résultats de la recherche sous la carte -->
-          <div id="liste-trajets" class="trajets-list cache" aria-live="polite" style="margin-top: 30px;"></div>
+          <div id="liste-trajets" class="trajets-list cache" aria-live="polite" style="margin-top: 20px;"></div>
         </section>
 
         <!-- Étape 2 : Choix du siège -->
@@ -271,6 +287,10 @@
             <div class="paiement-recap-prix">
               Total : <span id="paiement-recap-prix">0.00 DT</span>
             </div>
+          </div>
+
+          <div id="alerte-paiement-en-ligne-obligatoire" class="alert alert--error cache" role="status">
+            Vous avez déjà une réservation sur ce trajet. Pour éviter les réservations abusives, toute place supplémentaire doit obligatoirement être réglée en ligne.
           </div>
 
           <div class="modes-paiement-grid">

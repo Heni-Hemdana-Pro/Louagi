@@ -17,5 +17,12 @@ if (!$user || !password_verify($mdp, $user['mot_de_passe'])) {
 }
 
 session_regenerate_id(true);
-$_SESSION['utilisateur'] = ['id'=>(int)$user['id'], 'nom'=>$user['nom'], 'email'=>$user['email'], 'telephone'=>$user['telephone']];
+$_SESSION['utilisateur'] = [
+    'id'        => (int)$user['id'],
+    'nom'       => $user['nom'],
+    'email'     => $user['email'],
+    'telephone' => $user['telephone'],
+    'role'      => $user['role'] ?? 'client',
+    'matricule' => $user['matricule'] ?? null
+];
 echo json_encode(['ok'=>true, 'utilisateur'=>$_SESSION['utilisateur']]);

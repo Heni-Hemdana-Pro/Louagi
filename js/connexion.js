@@ -10,7 +10,11 @@ function seConnecter(event) {
       if (res.ok) {
         localStorage.setItem('louagi_session', JSON.stringify(res.utilisateur));
         sessionStorage.setItem('louagi_session', JSON.stringify(res.utilisateur));
-        window.location.href = 'reservation.html';
+        if (res.utilisateur.role === 'chauffeur') {
+          window.location.href = 'chauffeur.html';
+        } else {
+          window.location.href = 'reservation.html';
+        }
       } else {
         messageErreur.textContent = res.erreur || 'Email ou mot de passe incorrect.';
         messageErreur.classList.remove('cache');

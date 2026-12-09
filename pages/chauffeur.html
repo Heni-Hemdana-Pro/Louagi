@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espace Chauffeur - Back-Office Louagi</title>
+  <meta name="description" content="Publiez vos trajets de louage et suivez les réservations de vos passagers en temps réel sur Louagi.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../pages.css?v=5">
+  <link rel="stylesheet" href="../map.css?v=2">
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+  <script src="../js/stockage.js?v=4" defer></script>
+  <script src="../js/carte-tunisie.js?v=1" defer></script>
+  <script src="../js/chauffeur.js?v=1" defer></script>
+</head>
+<body class="page-app">
+
+  <a href="#main-content" class="skip-link">Aller au contenu principal</a>
+
+  <!-- En-tête -->
+  <header class="site-header">
+    <div class="header-container">
+      <a href="../index.html" class="brand-logo" aria-label="Retour à l'accueil Louagi">
+        <img src="../images/logo-louagi.webp" alt="Logo Louagi" width="46" height="46" class="logo-img" decoding="async">
+        <span class="brand-name">Loua<span class="brand-name--accent">gi</span></span>
+      </a>
+      <nav class="main-nav" aria-label="Navigation">
+        <ul class="nav-list">
+          <li class="nav-item"><a href="../index.html" class="nav-link">Accueil</a></li>
+          <li class="nav-item"><a href="#vue-dashboard" class="nav-link" onclick="basculerOnglet('dashboard'); return false;">Mes trajets</a></li>
+          <li class="nav-item"><a href="connexion.html" class="nav-link" onclick="deconnecter(); return false;">Déconnexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main id="main-content" class="main-content">
+    <div class="container">
+      <div class="chauffeur-wrapper">
+
+        <div class="page-header-box">
+          <h1 class="page-title">Back-Office Chauffeur</h1>
+          <p class="page-subtitle" id="chauffeur-sous-titre">Déposez votre prochain départ sur la carte et suivez vos places réservées en direct.</p>
+        </div>
+
+        <!-- Statistiques globales -->
+        <div class="chauffeur-stats-grid" aria-label="Résumé d'activité">
+          <div class="stat-card">
+            <span class="stat-label">Trajets publiés</span>
+            <strong class="stat-value" id="stat-trajets">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Places réservées</span>
+            <strong class="stat-value stat-value--accent" id="stat-reservees">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Places libres restantes</span>
+            <strong class="stat-value stat-value--success" id="stat-libres">0</strong>
+          </div>
+        </div>
+
+        <!-- Onglets Back-Office -->
+        <div class="chauffeur-tabs" role="tablist">
+          <button type="button" id="btn-tab-publier" class="chauffeur-tab actif" role="tab" aria-selected="true" onclick="basculerOnglet('publier')">
+            ➕ Publier un trajet
+          </button>
+          <button type="button" id="btn-tab-dashboard" class="chauffeur-tab" role="tab" aria-selected="false" onclick="basculerOnglet('dashboard')">
+            Mes trajets &amp; Réservations <span class="tab-count" id="tab-count-trajets">0</span>
+          </button>
+        </div>
+
+        <!-- Message global -->
+        <div id="chauffeur-alerte" class="alert cache" role="status" style="max-width: 960px; margin: 0 auto 20px;"></div>
+
+        <!-- ONGLET 1 : PUBLICATION TRAJET AVEC CARTE -->
+        <section id="vue-publier" class="step-container" style="max-width: 960px;">
+          <h2 class="step-inner-title">Publier un nouveau départ de louage</h2>
+
+          <div class="map-viewport">
+            <div class="map-track" id="ch-map-track">
+
+              <!-- SLIDE 1 : DÉPART + DATE & HEURE -->
+              <div class="map-frame">
+                <div class="map-box" id="ch-map-depart"></div>
+
+                <div class="map-panel">
+                  <div class="map-panel-badge">
+                    <span class="badge-numero">1</span>
+                    Point de départ
+                  </div>
+                  <h3 class="map-panel-title">D'où partez-vous ?</h3>
+                  <p class="map-panel-subtitle">Sélectionnez le gouvernorat de départ sur la carte puis la date et l'heure.</p>
+
+                  <div id="ch-depart-placeholder" class="map-placeholder">
+                    <div class="map-placeholder-icon">📍</div>
+                    <div class="map-placeholder-text">Cliquez sur un gouvernorat sur la carte de gauche</div>
+                  </div>
+
+                  <div id="ch-gouv-depart-selection" class="gouv-selection">
+                    <div class="gouv-nom" id="ch-gouv-depart-nom-texte">-</div>
+                  </div>
+
+                  <div id="ch-depart-fields" style="display: none;">
+                    <div class="map-form-field">
+                      <label for="ch-delegation-depart" class="map-form-label">Délégation de départ</label>
+                      <select id="ch-delegation-depart" class="map-form-select" onchange="verifierChBtnDestination()" required>
+                        <option value="" disabled selected>Choisir une délégation</option>
+                      </select>
+                    </div>
+
+                    <div class="chauffeur-inline-fields">
+                      <div class="map-form-field">
+                        <label for="ch-date-trajet" class="map-form-label">Date</label>
+                        <input type="date" id="ch-date-trajet" class="map-form-input" onchange="verifierChBtnDestination()" required>
+                      </div>
+                      <div class="map-form-field">
+                        <label for="ch-heure-trajet" class="map-form-label">Heure</label>
+                        <input type="time" id="ch-heure-trajet" class="map-form-input" onchange="verifierChBtnDestination()" required>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="map-panel-actions">
+                    <button type="button" id="ch-btn-vers-dest" class="btn--map-next" disabled onclick="chAllerVersDestination()">
+                      <span>Choisir la destination</span>
+                      <span>&rarr;</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SLIDE 2 : DESTINATION + PRIX + NOTE + PLACES -->
+              <div class="map-frame map-frame--dest">
+                <div class="map-panel">
+                  <button type="button" class="btn--map-back" onclick="chRetourDepart()">&larr; Modifier le départ</button>
+
+                  <div class="map-panel-badge">
+                    <span class="badge-numero">2</span>
+                    Destination &amp; Tarif
+                  </div>
+
+                  <div class="depart-recap">
+                    <strong>Départ choisi :</strong>
+                    <div class="recap-ville" id="ch-recap-depart">-</div>
+                    <div style="font-size: 0.8rem; margin-top: 2px;">Le <span id="ch-recap-date-heure">-</span></div>
+                  </div>
+
+                  <div id="ch-dest-placeholder" class="map-placeholder">
+                    <div class="map-placeholder-text">Cliquez sur le gouvernorat de destination sur la carte</div>
+                  </div>
+
+                  <div id="ch-gouv-dest-selection" class="gouv-selection">
+                    <div class="gouv-nom" id="ch-gouv-dest-nom-texte">-</div>
+                  </div>
+
+                  <div id="ch-dest-fields" style="display: none;">
+                    <div class="map-form-field">
+                      <label for="ch-delegation-dest" class="map-form-label">Délégation d'arrivée</label>
+                      <select id="ch-delegation-dest" class="map-form-select" onchange="verifierChBtnPublier()" required>
+                        <option value="" disabled selected>Choisir une délégation</option>
+                      </select>
+                    </div>
+
+                    <div class="chauffeur-inline-fields">
+                      <div class="map-form-field">
+                        <label for="ch-prix" class="map-form-label">Prix (DT)</label>
+                        <input type="number" id="ch-prix" class="map-form-input" min="1" max="200" step="0.5" placeholder="Ex. 12.00" oninput="verifierChBtnPublier()" required>
+                      </div>
+                      <div class="map-form-field">
+                        <label for="ch-places" class="map-form-label">Places totales</label>
+                        <input type="number" id="ch-places" class="map-form-input" min="1" max="12" value="8" oninput="verifierChBtnPublier()" required>
+                      </div>
+                    </div>
+
+                    <div class="map-form-field">
+                      <label for="ch-note" class="map-form-label">Note pour les passagers (point de sortie, repère...)</label>
+                      <textarea id="ch-note" class="map-form-input" rows="2" placeholder="Ex. Station Bab Alioua, devant le kiosque jaune. Départ pile à l'heure."></textarea>
+                    </div>
+                  </div>
+
+                  <div class="map-panel-actions">
+                    <button type="button" id="ch-btn-publier" class="btn--map-next" disabled onclick="publierTrajet()">
+                      <span>Publier le trajet en direct</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="map-box" id="ch-map-dest"></div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- ONGLET 2 : DASHBOARD DES TRAJETS & RÉSERVATIONS -->
+        <section id="vue-dashboard" class="step-container cache" style="max-width: 960px;">
+          <div class="dashboard-header-row">
+            <div>
+              <h2 class="step-inner-title" style="border-bottom: none; margin-bottom: 4px; padding-bottom: 0; text-align: left;">
+                Mes trajets publiés &amp; Places en direct
+              </h2>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">
+                Confidentialité garantie : seuls la référence, le siège, l'heure de réservation et le mode de paiement sont affichés (aucun nom client).
+              </p>
+            </div>
+          </div>
+
+          <div id="chauffeur-trajets-liste" class="chauffeur-trajets-grid" aria-live="polite">
+            <!-- Rempli dynamiquement en temps réel par chauffeur.js -->
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Pied de page -->
+  <footer class="footer-section">
+    <div class="container">
+      <div class="footer-bottom">
+        <p class="footer-academic">Projet académique fictif, ISSAT Sousse, 2026/2027.</p>
+        <div class="footer-legal">
+          <a href="mentions-legales.html" class="footer-link footer-link--sub">Mentions légales &amp; Confidentialité</a>
+          <span class="footer-sep">|</span>
+          <span>Tous droits réservés &copy; 2026 Louagi</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

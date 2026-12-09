@@ -15,45 +15,40 @@ CREATE TABLE IF NOT EXISTS compteur_clics (
   total INTEGER DEFAULT 0, derniere_maj TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Utilisateurs
+-- Utilisateurs (2 acteurs : client et chauffeur)
 CREATE TABLE IF NOT EXISTS utilisateurs (
   id SERIAL PRIMARY KEY,
   nom VARCHAR(100) NOT NULL,
   email VARCHAR(150) NOT NULL UNIQUE,
   telephone VARCHAR(20),
   mot_de_passe VARCHAR(255) NOT NULL,
+  role VARCHAR(20) NOT NULL DEFAULT 'client',
+  matricule VARCHAR(30),
   date_inscription TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Trajets (source unique de vérité pour les itinéraires)
+-- Trajets (100% dynamiques, publiés en temps réel par les chauffeurs)
 CREATE TABLE IF NOT EXISTS trajets (
   id SERIAL PRIMARY KEY,
+  chauffeur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   depart VARCHAR(50) NOT NULL,
+  delegation_depart VARCHAR(100) NOT NULL,
   destination VARCHAR(50) NOT NULL,
+  delegation_dest VARCHAR(100) NOT NULL,
+  date_trajet DATE NOT NULL,
   heure VARCHAR(10) NOT NULL,
   prix DECIMAL(5,2) NOT NULL,
-  places_totales INTEGER NOT NULL DEFAULT 8
+  note TEXT,
+  places_totales INTEGER NOT NULL DEFAULT 8,
+  statut VARCHAR(20) NOT NULL DEFAULT 'actif',
+  date_publication TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
--- Données initiales trajets
-INSERT INTO trajets (depart, destination, heure, prix) VALUES
-  ('Sousse', 'Tunis',    '07:30', 11.50),
-  ('Sousse', 'Tunis',    '09:00', 11.50),
-  ('Sousse', 'Tunis',    '11:30', 11.50),
-  ('Tunis',  'Sousse',   '08:00', 11.50),
-  ('Tunis',  'Sousse',   '10:30', 11.50),
-  ('Sousse', 'Sfax',     '08:30',  9.00),
-  ('Sousse', 'Sfax',     '13:00',  9.00),
-  ('Sfax',   'Sousse',   '09:00',  9.00),
-  ('Tunis',  'Monastir', '09:30', 12.00),
-  ('Monastir','Tunis',   '14:00', 12.00)
-ON CONFLICT DO NOTHING;
 
 -- Réservations
 CREATE TABLE IF NOT EXISTS reservations (
   id SERIAL PRIMARY KEY,
   utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
-  trajet_id INTEGER NOT NULL,
+  trajet_id INTEGER NOT NULL REFERENCES trajets(id) ON DELETE CASCADE,
   depart VARCHAR(50) NOT NULL,
   destination VARCHAR(50) NOT NULL,
   date_voyage DATE NOT NULL,
@@ -62,7 +57,10 @@ CREATE TABLE IF NOT EXISTS reservations (
   prix DECIMAL(5,2) NOT NULL,
   mode_paiement VARCHAR(20) NOT NULL DEFAULT 'en_ligne',
   code VARCHAR(20) NOT NULL UNIQUE,
-  date_reservation TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  statut VARCHAR(30) NOT NULL DEFAULT 'confirmee',
+  remboursement DECIMAL(5,2) NOT NULL DEFAULT 0,
+  date_reservation TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT unique_trajet_date_place UNIQUE (trajet_id, date_voyage, place)
 );
 
 -- Données initiales compteur clics

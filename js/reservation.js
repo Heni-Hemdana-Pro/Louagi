@@ -1,9 +1,13 @@
 // =========================================================================
-//  reservation.js — Carte Leaflet avec points stables, fluides et sans tremblement
+//  reservation.js — Carte Leaflet + Trajets dynamiques & Places en temps réel
 // =========================================================================
 
 var sessionEnCours = utilisateurConnecte();
-if (!sessionEnCours) { window.location.href = 'connexion.html'; }
+if (!sessionEnCours) {
+  window.location.href = 'connexion.html';
+} else if (sessionEnCours.role === 'chauffeur') {
+  window.location.href = 'chauffeur.html';
+}
 
 var municipalites = [];
 var gouvDepartChoisi = null;
@@ -20,44 +24,24 @@ var mapDest = null;
 var markersDepart = [];
 var markersDest = [];
 
-// Coordonnées de centrage ajustées pour les gouvernorats (Grand Tunis aéré pour éviter l'encombrement)
-var coordsGouvernorats = {
-  'Tunis': [36.8065, 10.1815],
-  'Ariana': [36.9450, 10.1200],      // Déplacé plus au nord-ouest
-  'Ben Arous': [36.6800, 10.2800],    // Déplacé plus au sud/sud-est
-  'Manouba': [36.8200, 9.9400],       // Déplacé plus à l'ouest
-  'Nabeul': [36.4513, 10.7357],
-  'Zaghouan': [36.4029, 10.1429],
-  'Bizerte': [37.2746, 9.8739],
-  'Béja': [36.7256, 9.1817],
-  'Jendouba': [36.5011, 8.7802],
-  'Le Kef': [36.1680, 8.7096],
-  'Siliana': [36.0849, 9.3708],
-  'Sousse': [35.8256, 10.6369],
-  'Monastir': [35.7780, 10.8262],
-  'Mahdia': [35.5047, 11.0622],
-  'Sfax': [34.7406, 10.7603],
-  'Kairouan': [35.6781, 10.0963],
-  'Kasserine': [35.1676, 8.8365],
-  'Sidi Bouzid': [35.0382, 9.4849],
-  'Gabès': [33.8815, 10.0982],
-  'Médenine': [33.3549, 10.5055],
-  'Tataouine': [32.9297, 10.4518],
-  'Gafsa': [34.4250, 8.7842],
-  'Tozeur': [33.9197, 8.1335],
-  'Kébili': [33.7050, 8.9650]
-};
-
-function normaliser(str) {
-  if (!str) return '';
-  return str.toString()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z]/g, '');
-}
+var trajetsTrouves = [];
+var rechercheActive = null;
+var modeFiltreRecherche = 'gouvernorat';
+var timerTrajetsLive = null;
+var timerPlacesLive = null;
+var snapshotTrajets = '';
+var snapshotPlaces = '';
 
 function init() {
   document.querySelector('#btn-confirmer').addEventListener('click', confirmerReservation);
+
+  var dateInput = document.querySelector('#date-voyage');
+  if (dateInput) {
+    var aujourdhui = new Date().toISOString().split('T')[0];
+    dateInput.min = aujourdhui;
+    dateInput.value = aujourdhui;
+  }
+
   chargerMunicipalites();
 }
 
@@ -76,44 +60,12 @@ function chargerMunicipalites() {
     });
 }
 
-function trouverDataMuni(nomGouv) {
-  var n = normaliser(nomGouv);
-  for (var i = 0; i < municipalites.length; i++) {
-    if (normaliser(municipalites[i].nom) === n) return municipalites[i];
-  }
-  return { nom: nomGouv, delegations: [] };
-}
-
-function creerMap(conteneurId) {
-  var map = L.map(conteneurId, {
-    center: [34.5, 9.7],
-    zoom: 7,
-    minZoom: 6,
-    maxZoom: 10,
-    zoomControl: false,
-    attributionControl: false,
-    zoomAnimation: true,
-    fadeAnimation: true,
-    markerZoomAnimation: true
-  });
-
-  // Tuiles 100% gratuites sans clé API (OpenStreetMap standard)
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18,
-    attribution: '&copy; OpenStreetMap'
-  }).addTo(map);
-
-  return map;
-}
-
 function initialiserCartes() {
-  mapDepart = creerMap('map-depart');
-  mapDest   = creerMap('map-dest');
+  mapDepart = creerCarteLeaflet('map-depart');
+  mapDest   = creerCarteLeaflet('map-dest');
 
-  var listeVilles = Object.keys(coordsGouvernorats);
-
-  listeVilles.forEach(function(nomVille) {
-    var coords = coordsGouvernorats[nomVille];
+  Object.keys(COORDS_GOUVERNORATS).forEach(function(nomVille) {
+    var coords = COORDS_GOUVERNORATS[nomVille];
 
     // 1. Marqueur Départ
     var iconDep = L.divIcon({
@@ -168,9 +120,9 @@ function initialiserCartes() {
   }, 350);
 }
 
-// ---- CLIC DÉPART (sans secousse ni zoom violent) ----
+// ---- CLIC DÉPART ----
 function selectionnerDepart(nomVille, marker) {
-  var dataMuni = trouverDataMuni(nomVille);
+  var dataMuni = trouverDataMunicipalite(municipalites, nomVille);
   gouvDepartChoisi = { nom: nomVille, data: dataMuni };
 
   markersDepart.forEach(function(m) {
@@ -178,28 +130,13 @@ function selectionnerDepart(nomVille, marker) {
   });
   if (marker._icon) marker._icon.classList.add('point-gouvernorat--actif');
 
-  // Déplacement souple et centré sans changement de zoom brutal
   mapDepart.panTo(marker.getLatLng(), { animate: true, duration: 0.5 });
 
   document.querySelector('#depart-placeholder').style.display = 'none';
   document.querySelector('#gouv-depart-selection').classList.add('visible');
   document.querySelector('#gouv-depart-nom-texte').textContent = nomVille;
 
-  var selectDeleg = document.querySelector('#delegation-depart');
-  selectDeleg.innerHTML = '<option value="" disabled selected>Choisir une délégation</option>';
-  if (dataMuni.delegations && dataMuni.delegations.length > 0) {
-    dataMuni.delegations.forEach(function(d) {
-      var opt = document.createElement('option');
-      opt.value = d.valeur || d.nom;
-      opt.textContent = d.nom;
-      selectDeleg.appendChild(opt);
-    });
-  } else {
-    var opt = document.createElement('option');
-    opt.value = nomVille;
-    opt.textContent = nomVille + ' Centre';
-    selectDeleg.appendChild(opt);
-  }
+  remplirSelectDelegations(document.querySelector('#delegation-depart'), dataMuni, nomVille);
 
   document.querySelector('#depart-form-fields').style.display = 'block';
   verifierBtnDestination();
@@ -221,15 +158,16 @@ function allerVersDestination() {
     gouvDepartChoisi.nom + ' (' + delegDepartChoisie + ')';
   document.querySelector('#recap-depart-date').textContent = dateChoisie;
 
-  // Griser la ville de départ sur la carte destination
   markersDest.forEach(function(m) {
-    if (normaliser(m._nomVille) === normaliser(gouvDepartChoisi.nom)) {
-      if (m._icon) m._icon.classList.add('point-gouvernorat--disabled');
+    if (m._icon) {
+      m._icon.classList.remove('point-gouvernorat--disabled');
+      if (normaliserTexte(m._nomVille) === normaliserTexte(gouvDepartChoisi.nom)) {
+        m._icon.classList.add('point-gouvernorat--disabled');
+      }
     }
   });
 
-  var track = document.querySelector('.map-track');
-  track.classList.add('map-track--step2');
+  document.querySelector('.map-track').classList.add('map-track--step2');
 
   setTimeout(function() {
     mapDest.invalidateSize();
@@ -237,8 +175,10 @@ function allerVersDestination() {
 }
 
 function retourDepart() {
-  var track = document.querySelector('.map-track');
-  track.classList.remove('map-track--step2');
+  arreterTempsReelTrajets();
+  document.querySelector('#filtre-recherche-bar').classList.add('cache');
+  document.querySelector('#liste-trajets').classList.add('cache');
+  document.querySelector('.map-track').classList.remove('map-track--step2');
 
   markersDest.forEach(function(m) {
     if (m._icon) {
@@ -255,9 +195,9 @@ function retourDepart() {
 
 // ---- CLIC DESTINATION ----
 function selectionnerDestination(nomVille, marker) {
-  if (gouvDepartChoisi && normaliser(gouvDepartChoisi.nom) === normaliser(nomVille)) return;
+  if (gouvDepartChoisi && normaliserTexte(gouvDepartChoisi.nom) === normaliserTexte(nomVille)) return;
 
-  var dataMuni = trouverDataMuni(nomVille);
+  var dataMuni = trouverDataMunicipalite(municipalites, nomVille);
   gouvDestChoisi = { nom: nomVille, data: dataMuni };
 
   markersDest.forEach(function(m) {
@@ -273,21 +213,7 @@ function selectionnerDestination(nomVille, marker) {
   document.querySelector('#gouv-dest-selection').classList.add('visible');
   document.querySelector('#gouv-dest-nom-texte').textContent = nomVille;
 
-  var selectDeleg = document.querySelector('#delegation-dest');
-  selectDeleg.innerHTML = '<option value="" disabled selected>Choisir une délégation</option>';
-  if (dataMuni.delegations && dataMuni.delegations.length > 0) {
-    dataMuni.delegations.forEach(function(d) {
-      var opt = document.createElement('option');
-      opt.value = d.valeur || d.nom;
-      opt.textContent = d.nom;
-      selectDeleg.appendChild(opt);
-    });
-  } else {
-    var opt = document.createElement('option');
-    opt.value = nomVille;
-    opt.textContent = nomVille + ' Centre';
-    selectDeleg.appendChild(opt);
-  }
+  remplirSelectDelegations(document.querySelector('#delegation-dest'), dataMuni, nomVille);
 
   document.querySelector('#dest-form-fields').style.display = 'block';
   verifierBtnRecherche();
@@ -299,44 +225,103 @@ function verifierBtnRecherche() {
   btn.disabled = !(gouvDestChoisi && delegVal);
 }
 
-function mapperGouvernorat(nomGouv) {
-  var n = normaliser(nomGouv);
-  if (n === 'sousse') return 'Sousse';
-  if (n === 'tunis') return 'Tunis';
-  if (n === 'sfax') return 'Sfax';
-  if (n === 'monastir') return 'Monastir';
-  return nomGouv;
-}
-
-// ---- RECHERCHE TRAJETS ----
+// ---- RECHERCHE TRAJETS DYNAMIQUES + TEMPS RÉEL ----
 function rechercherTrajets() {
   delegDestChoisie = document.querySelector('#delegation-dest').value;
+  rechercheActive = {
+    depart: gouvDepartChoisi.nom,
+    destination: gouvDestChoisi.nom,
+    delegDepart: delegDepartChoisie,
+    delegDest: delegDestChoisie,
+    date: dateChoisie
+  };
+  snapshotTrajets = '';
 
-  var villeDepart = mapperGouvernorat(gouvDepartChoisi.nom);
-  var villeDest = mapperGouvernorat(gouvDestChoisi.nom);
+  document.querySelector('#filtre-deleg-texte').textContent = delegDepartChoisie + ' → ' + delegDestChoisie;
+  document.querySelector('#filtre-recherche-bar').classList.remove('cache');
+  mettreAJourBoutonsFiltre();
 
   var conteneur = document.querySelector('#liste-trajets');
-  conteneur.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:20px;">Recherche en cours...</p>';
+  conteneur.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:20px;">Recherche des départs en direct...</p>';
   conteneur.classList.remove('cache');
 
-  fetch('../php/trajets.php?depart=' + encodeURIComponent(villeDepart) + '&destination=' + encodeURIComponent(villeDest))
+  chargerTrajetsEnDirect(true);
+
+  arreterTempsReelTrajets();
+  timerTrajetsLive = setInterval(function() {
+    chargerTrajetsEnDirect(false);
+  }, 2000);
+}
+
+function changerModeFiltre(mode) {
+  modeFiltreRecherche = (mode === 'delegation') ? 'delegation' : 'gouvernorat';
+  snapshotTrajets = '';
+  mettreAJourBoutonsFiltre();
+  chargerTrajetsEnDirect(true);
+}
+
+function mettreAJourBoutonsFiltre() {
+  var estDeleg = (modeFiltreRecherche === 'delegation');
+  var btnGouv  = document.querySelector('#btn-filtre-gouv');
+  var btnDeleg = document.querySelector('#btn-filtre-deleg');
+  var infoBox  = document.querySelector('#filtre-deleg-info');
+  if (btnGouv) btnGouv.classList.toggle('actif', !estDeleg);
+  if (btnDeleg) btnDeleg.classList.toggle('actif', estDeleg);
+  if (infoBox) infoBox.classList.toggle('cache', !estDeleg);
+}
+
+function arreterTempsReelTrajets() {
+  if (timerTrajetsLive) {
+    clearInterval(timerTrajetsLive);
+    timerTrajetsLive = null;
+  }
+}
+
+function arreterTempsReelPlaces() {
+  if (timerPlacesLive) {
+    clearInterval(timerPlacesLive);
+    timerPlacesLive = null;
+  }
+}
+
+function chargerTrajetsEnDirect(forcer) {
+  if (!rechercheActive) return;
+
+  var url = '../php/trajets.php?depart=' + encodeURIComponent(rechercheActive.depart)
+          + '&destination=' + encodeURIComponent(rechercheActive.destination)
+          + '&date=' + encodeURIComponent(rechercheActive.date);
+
+  if (modeFiltreRecherche === 'delegation') {
+    url += '&delegation_depart=' + encodeURIComponent(rechercheActive.delegDepart)
+         + '&delegation_dest=' + encodeURIComponent(rechercheActive.delegDest);
+  }
+
+  fetch(url)
     .then(function(r) { return r.json(); })
     .then(function(resultats) {
-      if (!resultats || resultats.length === 0) {
+      var snap = JSON.stringify(resultats);
+      if (!forcer && snap === snapshotTrajets) return;
+      snapshotTrajets = snap;
+      trajetsTrouves = Array.isArray(resultats) ? resultats : [];
+
+      if (trajetsTrouves.length === 0) {
+        var conteneur = document.querySelector('#liste-trajets');
+        var labelRoute = (modeFiltreRecherche === 'delegation')
+          ? gouvDepartChoisi.nom + ' (' + delegDepartChoisie + ') &rarr; ' + gouvDestChoisi.nom + ' (' + delegDestChoisie + ')'
+          : gouvDepartChoisi.nom + ' &rarr; ' + gouvDestChoisi.nom;
         conteneur.innerHTML =
           '<div class="map-no-result">' +
-            '<span class="map-no-result-icon">🔍</span>' +
-            'Aucune réservation disponible pour l\'itinéraire <strong>' +
-            gouvDepartChoisi.nom + ' (' + delegDepartChoisie + ') → ' +
-            gouvDestChoisi.nom + ' (' + delegDestChoisie + ')</strong>.<br>' +
-            '<small style="display:block;margin-top:6px;color:#78350F;">Les réservations régulières sont actuellement ouvertes entre Sousse, Tunis, Sfax et Monastir.</small>' +
+            'Aucun louage publié pour l\'itinéraire <strong>' + labelRoute + '</strong> le <strong>' + dateChoisie + '</strong>.<br>' +
+            '<small style="display:block;margin-top:6px;color:#065F46;">● Écoute en temps réel active : dès qu\'un chauffeur publiera ce départ, il apparaîtra ici automatiquement.</small>' +
           '</div>';
         return;
       }
-      afficherTrajets(resultats);
+      afficherTrajets(trajetsTrouves);
     })
     .catch(function() {
-      conteneur.innerHTML = '<div class="alert alert--error">Erreur réseau. Vérifiez que XAMPP tourne.</div>';
+      if (forcer) {
+        document.querySelector('#liste-trajets').innerHTML = '<div class="alert alert--error">Erreur réseau. Vérifiez que XAMPP tourne.</div>';
+      }
     });
 }
 
@@ -346,52 +331,80 @@ function afficherTrajets(liste) {
 
   var titre = document.createElement('h3');
   titre.style.cssText = 'font-family:var(--font-title);font-size:1.15rem;color:var(--primary);margin-bottom:14px;text-align:center;';
-  titre.textContent = liste.length + ' louage' + (liste.length > 1 ? 's' : '') + ' disponible' + (liste.length > 1 ? 's' : '');
+  titre.innerHTML = liste.length + ' louage' + (liste.length > 1 ? 's' : '') + ' publié' + (liste.length > 1 ? 's' : '') + ' en direct <small style="font-weight:500;color:#15803D;">(● temps réel)</small>';
   conteneur.appendChild(titre);
 
   liste.forEach(function(trajet) {
+    var estComplet = trajet.places_libres <= 0;
+    var badgePlaces = estComplet
+      ? '<span class="status-pill status-pill--danger">Complet (0/' + trajet.places_totales + ')</span>'
+      : '<span class="status-pill status-pill--success">' + trajet.places_libres + ' place' + (trajet.places_libres > 1 ? 's' : '') + ' libre' + (trajet.places_libres > 1 ? 's' : '') + ' / ' + trajet.places_totales + '</span>';
+
+    var noteHtml = trajet.note
+      ? '<div class="trajet-note-client">📝 ' + trajet.note + '</div>'
+      : '';
+
     var carte = document.createElement('div');
     carte.className = 'trajet-card';
     carte.innerHTML =
-      '<div>' +
-        '<div class="trajet-heure">' + trajet.heure + '</div>' +
-        '<div class="trajet-villes">' + trajet.depart + ' &rarr; ' + trajet.destination + '</div>' +
+      '<div style="flex:1;">' +
+        '<div class="trajet-heure">' + trajet.heure + ' <span style="font-size:0.82rem;font-weight:500;color:var(--text-muted);">(' + trajet.date_trajet + ')</span></div>' +
+        '<div class="trajet-villes">' + trajet.depart + ' (' + trajet.delegation_depart + ') &rarr; ' + trajet.destination + ' (' + trajet.delegation_dest + ')</div>' +
+        noteHtml +
       '</div>' +
-      '<div><span class="trajet-prix">' + parseFloat(trajet.prix).toFixed(2) + ' DT</span></div>' +
-      '<button type="button" class="btn btn--primary btn--sm" onclick="choisirTrajet(' + trajet.id + ')">Choisir</button>';
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;">' +
+        '<span class="trajet-prix">' + parseFloat(trajet.prix).toFixed(2) + ' DT</span>' +
+        badgePlaces +
+      '</div>' +
+      '<button type="button" class="btn btn--primary btn--sm" style="flex-shrink:0;" ' + (estComplet ? 'disabled' : '') + ' onclick="choisirTrajet(' + trajet.id + ')">' + (estComplet ? 'Complet' : 'Choisir') + '</button>';
     conteneur.appendChild(carte);
   });
 }
 
 function choisirTrajet(id) {
-  var villeDepart = mapperGouvernorat(gouvDepartChoisi.nom);
-  var villeDest = mapperGouvernorat(gouvDestChoisi.nom);
+  trajetChoisi = trajetsTrouves.find(function(t) { return t.id === id; });
+  if (!trajetChoisi) return;
 
-  fetch('../php/trajets.php?depart=' + encodeURIComponent(villeDepart) + '&destination=' + encodeURIComponent(villeDest))
-    .then(function(r) { return r.json(); })
-    .then(function(liste) {
-      trajetChoisi = liste.find(function(t) { return t.id === id; });
-      if (trajetChoisi) {
-        allerEtape(2);
-        afficherPlaces();
-      }
-    });
+  placeChoisie = null;
+  snapshotPlaces = '';
+  arreterTempsReelTrajets();
+  allerEtape(2);
+  afficherPlaces();
 }
 
-// ---- ÉTAPE 2 : PLACES ----
+// ---- ÉTAPE 2 : PLACES EN TEMPS RÉEL ----
 function afficherPlaces() {
-  var conteneurAvant   = document.querySelector('#places-avant');
-  var conteneurMilieu  = document.querySelector('#places-milieu');
-  var conteneurArriere = document.querySelector('#places-arriere');
-  conteneurAvant.innerHTML = conteneurMilieu.innerHTML = conteneurArriere.innerHTML = '';
+  chargerPlacesEnDirect(true);
+  arreterTempsReelPlaces();
+  timerPlacesLive = setInterval(function() {
+    chargerPlacesEnDirect(false);
+  }, 2000);
+}
 
-  fetch('../php/places-libres.php?trajetId=' + trajetChoisi.id + '&date=' + encodeURIComponent(dateChoisie))
+function chargerPlacesEnDirect(forcer) {
+  if (!trajetChoisi) return;
+
+  fetch('../php/places-libres.php?trajetId=' + trajetChoisi.id + '&date=' + encodeURIComponent(trajetChoisi.date_trajet || dateChoisie))
     .then(function(r) { return r.json(); })
     .then(function(occupeesDB) {
+      var snap = JSON.stringify(occupeesDB);
+      if (!forcer && snap === snapshotPlaces) return;
+      snapshotPlaces = snap;
+
+      var conteneurAvant   = document.querySelector('#places-avant');
+      var conteneurMilieu  = document.querySelector('#places-milieu');
+      var conteneurArriere = document.querySelector('#places-arriere');
+      conteneurAvant.innerHTML = conteneurMilieu.innerHTML = conteneurArriere.innerHTML = '';
       dessinerPlaces(occupeesDB, conteneurAvant, conteneurMilieu, conteneurArriere);
     })
     .catch(function() {
-      dessinerPlaces([], conteneurAvant, conteneurMilieu, conteneurArriere);
+      if (forcer) {
+        var conteneurAvant   = document.querySelector('#places-avant');
+        var conteneurMilieu  = document.querySelector('#places-milieu');
+        var conteneurArriere = document.querySelector('#places-arriere');
+        conteneurAvant.innerHTML = conteneurMilieu.innerHTML = conteneurArriere.innerHTML = '';
+        dessinerPlaces([], conteneurAvant, conteneurMilieu, conteneurArriere);
+      }
     });
 }
 
@@ -420,6 +433,7 @@ function dessinerPlaces(occupees, avant, milieu, arriere) {
 
 function choisirPlace(numero) {
   placeChoisie = numero;
+  arreterTempsReelPlaces();
   allerEtape(3);
   afficherEtapePaiement();
 }
@@ -436,12 +450,36 @@ function changerModePaiement(mode) {
 
 function afficherEtapePaiement() {
   var session = utilisateurConnecte();
-  document.querySelector('#paiement-recap-trajet').textContent   = trajetChoisi.depart + ' → ' + trajetChoisi.destination;
-  document.querySelector('#paiement-recap-date').textContent     = dateChoisie;
+  document.querySelector('#paiement-recap-trajet').textContent   = trajetChoisi.depart + ' (' + trajetChoisi.delegation_depart + ') → ' + trajetChoisi.destination + ' (' + trajetChoisi.delegation_dest + ')';
+  document.querySelector('#paiement-recap-date').textContent     = trajetChoisi.date_trajet || dateChoisie;
   document.querySelector('#paiement-recap-heure').textContent    = trajetChoisi.heure;
   document.querySelector('#paiement-recap-place').textContent    = 'Place n° ' + placeChoisie;
   document.querySelector('#paiement-recap-voyageur').textContent = session.nom;
   document.querySelector('#paiement-recap-prix').textContent     = parseFloat(trajetChoisi.prix).toFixed(2) + ' DT';
+
+  // Règle anti-scam : si le client a déjà réservé sur ce trajet, forcer le paiement en ligne
+  var radioStation = document.querySelector('#mode-station');
+  var carteStation = document.querySelector('#carte-mode-station');
+  var alerteOblig  = document.querySelector('#alerte-paiement-en-ligne-obligatoire');
+  var radioEnLigne = document.querySelector('#mode-en-ligne');
+
+  if (trajetChoisi.deja_reserve_client) {
+    if (radioStation) radioStation.disabled = true;
+    if (carteStation) {
+      carteStation.style.opacity = '0.5';
+      carteStation.style.pointerEvents = 'none';
+    }
+    if (radioEnLigne) radioEnLigne.checked = true;
+    changerModePaiement('en_ligne');
+    if (alerteOblig) alerteOblig.classList.remove('cache');
+  } else {
+    if (radioStation) radioStation.disabled = false;
+    if (carteStation) {
+      carteStation.style.opacity = '';
+      carteStation.style.pointerEvents = '';
+    }
+    if (alerteOblig) alerteOblig.classList.add('cache');
+  }
 }
 
 function confirmerReservation() {
@@ -460,7 +498,7 @@ function confirmerReservation() {
   data.append('trajetId',     trajetChoisi.id);
   data.append('depart',       trajetChoisi.depart);
   data.append('destination',  trajetChoisi.destination);
-  data.append('date',         dateChoisie);
+  data.append('date',         trajetChoisi.date_trajet || dateChoisie);
   data.append('heure',        trajetChoisi.heure);
   data.append('place',        placeChoisie);
   data.append('prix',         trajetChoisi.prix);
@@ -469,7 +507,14 @@ function confirmerReservation() {
   fetch('../php/reserver.php', { method: 'POST', body: data })
     .then(function(r) { return r.json(); })
     .then(function(res) {
-      if (!res.ok) { alert('Erreur : ' + (res.erreur || 'Réservation impossible.')); return; }
+      if (!res.ok) {
+        alert('Erreur : ' + (res.erreur || 'Réservation impossible.'));
+        // Si la place vient d'être prise par quelqu'un d'autre en temps réel, revenir à l'étape 2
+        allerEtape(2);
+        afficherPlaces();
+        return;
+      }
+      trajetChoisi.deja_reserve_client = true;
       remplirBillet(res.code);
       allerEtape(4);
     })
@@ -479,8 +524,8 @@ function confirmerReservation() {
 function remplirBillet(code) {
   var session = utilisateurConnecte();
   document.querySelector('#billet-code').textContent    = code;
-  document.querySelector('#billet-trajet').textContent  = trajetChoisi.depart + ' → ' + trajetChoisi.destination;
-  document.querySelector('#billet-date').textContent    = dateChoisie + ' à ' + trajetChoisi.heure;
+  document.querySelector('#billet-trajet').textContent  = trajetChoisi.depart + ' (' + trajetChoisi.delegation_depart + ') → ' + trajetChoisi.destination + ' (' + trajetChoisi.delegation_dest + ')';
+  document.querySelector('#billet-date').textContent    = (trajetChoisi.date_trajet || dateChoisie) + ' à ' + trajetChoisi.heure;
   document.querySelector('#billet-place').textContent   = 'Place n° ' + placeChoisie;
   document.querySelector('#billet-passager').textContent = session.nom;
   document.querySelector('#billet-prix').textContent    = parseFloat(trajetChoisi.prix).toFixed(2) + ' DT';
@@ -493,6 +538,17 @@ function remplirBillet(code) {
 }
 
 function allerEtape(numero) {
+  if (numero === 1) {
+    arreterTempsReelPlaces();
+    if (rechercheActive) {
+      chargerTrajetsEnDirect(true);
+      timerTrajetsLive = setInterval(function() { chargerTrajetsEnDirect(false); }, 2000);
+    }
+  } else if (numero !== 2) {
+    arreterTempsReelPlaces();
+    arreterTempsReelTrajets();
+  }
+
   [1, 2, 3, 4].forEach(function(i) {
     var panneau = document.querySelector('#etape-' + i);
     var ind     = document.querySelector('#stepper-' + i);
