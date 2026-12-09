@@ -90,7 +90,13 @@ function getDB(): PDO {
         } catch (PDOException $e) {
             error_log('Louagi DB error: ' . $e->getMessage());
             http_response_code(500);
-            $raison = ($databaseUrl === '') ? 'DATABASE_URL manquante' : ('SQLSTATE ' . $e->getCode());
+            if ($databaseUrl === '') {
+                $raison = 'DATABASE_URL manquante';
+            } else {
+                // Masquer tout nom d'hôte, IP ou identifiant avant d'afficher le type d'erreur
+                $safeMsg = preg_replace('/"[^"]*"|\b\d{1,3}(?:\.\d{1,3}){3}\b|[a-z0-9.-]+\.neon\.tech/i', '***', $e->getMessage());
+                $raison = 'SQLSTATE ' . $e->getCode() . ' - ' . $safeMsg;
+            }
             echo json_encode(['ok' => false, 'erreur' => "Connexion BDD échouée ($raison)."]);
             exit;
         }
