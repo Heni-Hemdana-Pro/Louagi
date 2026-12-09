@@ -11,7 +11,7 @@ function afficherReservations() {
   const conteneur = document.querySelector('#liste-mes-reservations');
   conteneur.innerHTML = '<p>Chargement...</p>';
 
-  fetch('../php/mes-reservations.php')
+  apiFetch('mes-reservations.php')
     .then(function(r) { return r.json(); })
     .then(function(liste) {
       conteneur.innerHTML = '';
@@ -74,7 +74,7 @@ function annulerReservation(code) {
   if (!confirm('Annuler la réservation ' + code + ' ?')) return;
   const data = new FormData();
   data.append('code', code);
-  fetch('../php/annuler.php', { method: 'POST', body: data })
+  apiFetch('annuler.php', { method: 'POST', body: data })
     .then(function(r) { return r.json(); })
     .then(function(res) { if (res.ok) afficherReservations(); });
 }

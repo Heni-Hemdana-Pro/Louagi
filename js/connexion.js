@@ -4,7 +4,7 @@ function seConnecter(event) {
   const messageErreur = document.querySelector('#message-erreur');
   messageErreur.classList.add('cache');
 
-  fetch('../php/connexion.php', { method: 'POST', body: new FormData(event.target) })
+  apiFetch('connexion.php', { method: 'POST', body: new FormData(event.target) })
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (res.ok) {

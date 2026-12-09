@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/init.php';
 session_start();
 require_once 'config.php';
 header('Content-Type: application/json');

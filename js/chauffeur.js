@@ -36,7 +36,7 @@ function initChauffeur() {
   }
 
   // Charger les municipalités puis initialiser les 2 cartes
-  fetch('../php/municipalites.php')
+  apiFetch('municipalites.php')
     .then(function(r) { return r.json(); })
     .then(function(data) {
       if (Array.isArray(data)) chMunicipalites = data;
@@ -233,7 +233,7 @@ function publierTrajet() {
   fd.append('places_totales', document.querySelector('#ch-places').value);
   fd.append('note', document.querySelector('#ch-note').value);
 
-  fetch('../php/chauffeur-publier.php', { method: 'POST', body: fd })
+  apiFetch('chauffeur-publier.php', { method: 'POST', body: fd })
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (!res.ok) {
@@ -270,7 +270,7 @@ function reinitialiserFormPublication() {
 }
 
 function chargerDashboard(forcerRendu) {
-  fetch('../php/chauffeur-dashboard.php')
+  apiFetch('chauffeur-dashboard.php')
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (!res.ok || !Array.isArray(res.trajets)) return;
@@ -400,7 +400,7 @@ function supprimerTrajet(id, nbReservees, rembEstime) {
 
   var fd = new FormData();
   fd.append('trajetId', id);
-  fetch('../php/chauffeur-supprimer.php', { method: 'POST', body: fd })
+  apiFetch('chauffeur-supprimer.php', { method: 'POST', body: fd })
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (res.ok) {

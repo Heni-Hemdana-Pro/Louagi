@@ -46,7 +46,7 @@ function init() {
 }
 
 function chargerMunicipalites() {
-  fetch('../php/municipalites.php')
+  apiFetch('municipalites.php')
     .then(function(r) { return r.json(); })
     .then(function(data) {
       if (Array.isArray(data)) {
@@ -287,16 +287,16 @@ function arreterTempsReelPlaces() {
 function chargerTrajetsEnDirect(forcer) {
   if (!rechercheActive) return;
 
-  var url = '../php/trajets.php?depart=' + encodeURIComponent(rechercheActive.depart)
-          + '&destination=' + encodeURIComponent(rechercheActive.destination)
-          + '&date=' + encodeURIComponent(rechercheActive.date);
+  var endpoint = 'trajets.php?depart=' + encodeURIComponent(rechercheActive.depart)
+               + '&destination=' + encodeURIComponent(rechercheActive.destination)
+               + '&date=' + encodeURIComponent(rechercheActive.date);
 
   if (modeFiltreRecherche === 'delegation') {
-    url += '&delegation_depart=' + encodeURIComponent(rechercheActive.delegDepart)
-         + '&delegation_dest=' + encodeURIComponent(rechercheActive.delegDest);
+    endpoint += '&delegation_depart=' + encodeURIComponent(rechercheActive.delegDepart)
+              + '&delegation_dest=' + encodeURIComponent(rechercheActive.delegDest);
   }
 
-  fetch(url)
+  apiFetch(endpoint)
     .then(function(r) { return r.json(); })
     .then(function(resultats) {
       var snap = JSON.stringify(resultats);
@@ -384,7 +384,7 @@ function afficherPlaces() {
 function chargerPlacesEnDirect(forcer) {
   if (!trajetChoisi) return;
 
-  fetch('../php/places-libres.php?trajetId=' + trajetChoisi.id + '&date=' + encodeURIComponent(trajetChoisi.date_trajet || dateChoisie))
+  apiFetch('places-libres.php?trajetId=' + trajetChoisi.id + '&date=' + encodeURIComponent(trajetChoisi.date_trajet || dateChoisie))
     .then(function(r) { return r.json(); })
     .then(function(occupeesDB) {
       var snap = JSON.stringify(occupeesDB);
@@ -504,7 +504,7 @@ function confirmerReservation() {
   data.append('prix',         trajetChoisi.prix);
   data.append('modePaiement', modePaiementChoisi);
 
-  fetch('../php/reserver.php', { method: 'POST', body: data })
+  apiFetch('reserver.php', { method: 'POST', body: data })
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (!res.ok) {

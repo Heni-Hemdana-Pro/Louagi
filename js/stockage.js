@@ -15,6 +15,6 @@ function utilisateurConnecte() {
 function deconnecter() {
   localStorage.removeItem('louagi_session');
   sessionStorage.removeItem('louagi_session');
-  fetch('../php/deconnexion.php').catch(function() {});
+  apiFetch('deconnexion.php').catch(function() {});
   window.location.href = 'connexion.html';
 }

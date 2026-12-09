@@ -14,7 +14,7 @@ function creerCompte(event) {
   const messageErreur = document.querySelector('#message-erreur');
   messageErreur.classList.add('cache');
 
-  fetch('../php/inscription.php', { method: 'POST', body: new FormData(event.target) })
+  apiFetch('inscription.php', { method: 'POST', body: new FormData(event.target) })
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (res.ok) {

@@ -108,7 +108,7 @@ window.addEventListener('scroll', function () {
     btn.disabled = true;
     btn.textContent = 'Envoi en cours…';
 
-    fetch('php/contact.php', { method: 'POST', body: new FormData(form) })
+    apiFetch('contact.php', { method: 'POST', body: new FormData(form) })
       .then(function (r) { return r.json(); })
       .then(function (data) {
         afficherToast(data.ok
@@ -143,11 +143,11 @@ window.addEventListener('scroll', function () {
 (function () {
   document.querySelectorAll('[data-track]').forEach(function (el) {
     el.addEventListener('click', function () {
-      fetch('php/clics.php', {
+      apiFetch('clics.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ bouton: el.dataset.track })
-      }).catch(function () {}); // silencieux si XAMPP éteint
+      }).catch(function () {}); // silencieux si backend éteint
     });
   });
 })();

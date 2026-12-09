@@ -1,6 +1,6 @@
 <?php
+require_once __DIR__ . '/init.php';
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
 
 $cacheFile = __DIR__ . '/cache_municipalites.json';
 $cacheDuration = 86400;
