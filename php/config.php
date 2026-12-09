@@ -55,50 +55,56 @@ function getDB(): PDO {
         }
         $databaseUrl = trim($databaseUrl, " \t\n\r\0\x0B'\"");
 
-        if ($databaseUrl !== '') {
-            $parts = parse_url($databaseUrl);
-            $host  = $parts['host'] ?? DB_HOST;
-            $port  = (string)($parts['port'] ?? '5432');
-            $db    = ltrim($parts['path'] ?? '', '/');
-            $user  = rawurldecode($parts['user'] ?? '');
-            $pass  = rawurldecode($parts['pass'] ?? '');
-            $sslmode = 'require';
+        $pdoOptions = [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ];
 
-            // Compatibilité libpq ancienne (sans SNI) sur Neon : passer l'endpoint ID
-            $options = '';
-            if (strpos($host, '.neon.tech') !== false) {
-                $firstLabel = explode('.', $host)[0] ?? '';
-                $endpointId = preg_replace('/-pooler$/', '', $firstLabel);
-                if ($endpointId !== '') {
-                    $options = ";options='endpoint=$endpointId'";
+        if ($databaseUrl !== '') {
+            $parts   = parse_url($databaseUrl);
+            $host    = $parts['host'] ?? DB_HOST;
+            $port    = (string)($parts['port'] ?? '5432');
+            $db      = ltrim($parts['path'] ?? '', '/');
+            $user    = rawurldecode($parts['user'] ?? '');
+            $pass    = rawurldecode($parts['pass'] ?? '');
+            $sslmode = 'require';
+            $dsn     = "pgsql:host=$host;port=$port;dbname=$db;sslmode=$sslmode";
+
+            try {
+                // Connexion standard avec SNI (Render / Linux moderne)
+                $pdo = new PDO($dsn, $user, $pass, $pdoOptions);
+            } catch (PDOException $e) {
+                // Repli pour ancienne libpq sans SNI (ex: XAMPP Windows)
+                if (strpos($host, '.neon.tech') !== false && stripos($e->getMessage(), 'Endpoint ID is not specified') !== false) {
+                    $firstLabel = explode('.', $host)[0] ?? '';
+                    $endpointId = preg_replace('/-pooler$/', '', $firstLabel);
+                    try {
+                        $pdo = new PDO($dsn . ";options='endpoint=$endpointId'", $user, $pass, $pdoOptions);
+                        return $pdo;
+                    } catch (PDOException $e2) {
+                        $e = $e2;
+                    }
                 }
+                error_log('Louagi DB error: ' . $e->getMessage());
+                http_response_code(500);
+                echo json_encode(['ok' => false, 'erreur' => 'Connexion BDD échouée.']);
+                exit;
             }
-            $dsn = "pgsql:host=$host;port=$port;dbname=$db;sslmode=$sslmode$options";
         } else {
             $user = DB_USER;
             $pass = DB_PASS;
             $ssl  = (DB_HOST !== 'localhost' && DB_HOST !== '127.0.0.1') ? ';sslmode=require' : '';
             $dsn  = 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . $ssl;
-        }
 
-        try {
-            $pdo = new PDO($dsn, $user, $pass, [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false,
-            ]);
-        } catch (PDOException $e) {
-            error_log('Louagi DB error: ' . $e->getMessage());
-            http_response_code(500);
-            if ($databaseUrl === '') {
-                $raison = 'DATABASE_URL manquante';
-            } else {
-                // Masquer tout nom d'hôte, IP ou identifiant avant d'afficher le type d'erreur
-                $safeMsg = preg_replace('/"[^"]*"|\b\d{1,3}(?:\.\d{1,3}){3}\b|[a-z0-9.-]+\.neon\.tech/i', '***', $e->getMessage());
-                $raison = 'SQLSTATE ' . $e->getCode() . ' - ' . $safeMsg;
+            try {
+                $pdo = new PDO($dsn, $user, $pass, $pdoOptions);
+            } catch (PDOException $e) {
+                error_log('Louagi DB error: ' . $e->getMessage());
+                http_response_code(500);
+                echo json_encode(['ok' => false, 'erreur' => 'Connexion BDD échouée.']);
+                exit;
             }
-            echo json_encode(['ok' => false, 'erreur' => "Connexion BDD échouée ($raison)."]);
-            exit;
         }
     }
     return $pdo;
