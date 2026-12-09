@@ -90,7 +90,8 @@ function getDB(): PDO {
         } catch (PDOException $e) {
             error_log('Louagi DB error: ' . $e->getMessage());
             http_response_code(500);
-            echo json_encode(['ok' => false, 'erreur' => 'Connexion BDD échouée.']);
+            $raison = ($databaseUrl === '') ? 'DATABASE_URL manquante' : ('SQLSTATE ' . $e->getCode());
+            echo json_encode(['ok' => false, 'erreur' => "Connexion BDD échouée ($raison)."]);
             exit;
         }
     }

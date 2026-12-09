@@ -3,8 +3,9 @@
 .DS_Store
 Thumbs.db
 
-# Secrets et dépendances Neon
+# Secrets et dépendances Neon / Netlify
 .env
 .env.*
 .neon
+.netlify
 node_modules/

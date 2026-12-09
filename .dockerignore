@@ -3,6 +3,7 @@
 .env
 .env.*
 .neon
+.netlify
 node_modules
 *.log
 .DS_Store
