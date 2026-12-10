@@ -15,6 +15,10 @@ function utilisateurConnecte() {
 function deconnecter() {
   localStorage.removeItem('louagi_session');
   sessionStorage.removeItem('louagi_session');
-  apiFetch('deconnexion.php').catch(function() {});
-  window.location.href = 'connexion.html';
+  apiFetch('deconnexion.php', { method: 'POST' })
+    .catch(function() {})
+    .finally(function() {
+      if (typeof setCsrfToken === 'function') setCsrfToken(null);
+      window.location.href = 'connexion.html';
+    });
 }

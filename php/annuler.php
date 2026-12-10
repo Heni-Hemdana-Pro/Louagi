@@ -1,11 +1,12 @@
 <?php
 require_once __DIR__ . '/init.php';
-session_start();
+demarrerSessionSecurisee();
 require_once 'config.php';
 header('Content-Type: application/json');
 if (!isset($_SESSION['utilisateur']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['ok'=>false]); exit;
 }
+verifierCsrf();
 
 $code = $_POST['code'] ?? '';
 $pdo  = getDB();

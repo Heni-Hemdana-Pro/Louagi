@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/init.php';
-session_start();
+demarrerSessionSecurisee();
 require_once 'config.php';
 header('Content-Type: application/json; charset=utf-8');
 
@@ -9,6 +9,7 @@ if (!isset($_SESSION['utilisateur']) || ($_SESSION['utilisateur']['role'] ?? '')
     echo json_encode(['ok' => false, 'erreur' => 'Action non autorisée.']);
     exit;
 }
+verifierCsrf();
 
 $chauffeurId = (int)$_SESSION['utilisateur']['id'];
 $trajetId    = (int)($_POST['trajetId'] ?? 0);

@@ -1,9 +1,10 @@
 <?php
 require_once __DIR__ . '/init.php';
-session_start();
+demarrerSessionSecurisee();
 require_once 'config.php';
 header('Content-Type: application/json');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { echo json_encode(['ok'=>false]); exit; }
+verifierCsrf();
 
 
 if (!empty($_POST['site_web'])) {

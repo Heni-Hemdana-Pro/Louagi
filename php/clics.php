@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['ok' => false]);
     exit;
 }
+verifierCsrf();
 
 // Lire le corps JSON
 $body   = file_get_contents('php://input');

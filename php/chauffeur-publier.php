@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/init.php';
-session_start();
+demarrerSessionSecurisee();
 require_once 'config.php';
 header('Content-Type: application/json; charset=utf-8');
 
@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['ok' => false, 'erreur' => 'Méthode non autorisée.']);
     exit;
 }
+verifierCsrf();
 
 $chauffeurId     = (int)$_SESSION['utilisateur']['id'];
 $depart          = htmlspecialchars(trim($_POST['depart'] ?? ''), ENT_QUOTES, 'UTF-8');

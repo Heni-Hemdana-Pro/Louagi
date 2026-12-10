@@ -8,6 +8,9 @@ function seConnecter(event) {
     .then(function(r) { return r.json(); })
     .then(function(res) {
       if (res.ok) {
+        if (res.csrf_token && typeof setCsrfToken === 'function') {
+          setCsrfToken(res.csrf_token);
+        }
         localStorage.setItem('louagi_session', JSON.stringify(res.utilisateur));
         sessionStorage.setItem('louagi_session', JSON.stringify(res.utilisateur));
         if (res.utilisateur.role === 'chauffeur') {

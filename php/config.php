@@ -43,7 +43,7 @@ define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
 define('DB_PORT', getenv('DB_PORT') ?: '5432');
 define('DB_NAME', getenv('DB_NAME') ?: 'louagi_db');
 define('DB_USER', getenv('DB_USER') ?: 'postgres');
-define('DB_PASS', getenv('DB_PASS') ?: 'heni2kkk3');
+define('DB_PASS', getenv('DB_PASS') ?: '');
 
 function getDB(): PDO {
     static $pdo = null;

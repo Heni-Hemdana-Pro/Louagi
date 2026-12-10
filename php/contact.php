@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['ok' => false, 'erreur' => 'Méthode non autorisée.']);
     exit;
 }
+verifierCsrf();
  // Bot detect
 if (!empty($_POST['site_web'])) {
     echo json_encode(['ok' => true]);

@@ -1,26 +1,31 @@
 <?php
 /**
- * init.php — Configuration CORS + Cookies de session cross-domain (Netlify <-> Render)
- * À inclure tout en haut des endpoints PHP AVANT session_start().
+ * init.php — Configuration CORS stricte + Sessions + Protection CSRF
+ * À inclure tout en haut des endpoints PHP AVANT toute sortie ou session_start().
  */
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
 if ($origin !== '') {
-    $frontendEnv = rtrim((string)(getenv('FRONTEND_URL') ?: ''), '/');
-    $estLocal    = (bool)preg_match('/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i', $origin);
-    $estNetlify  = (bool)preg_match('/^https:\/\/[a-z0-9-]+\.netlify\.app$/i', $origin);
-    $estFrontend = ($frontendEnv !== '' && strcasecmp($origin, $frontendEnv) === 0);
+    $frontendUrl = rtrim((string)(getenv('FRONTEND_URL') ?: 'https://louagi.netlify.app'), '/');
+    $estRender   = (getenv('RENDER') !== false);
+    $estLocal    = !$estRender && (bool)preg_match('/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i', $origin);
+    $estFrontend = (strcasecmp($origin, $frontendUrl) === 0);
 
-    if ($estLocal || $estNetlify || $estFrontend) {
+    if ($estFrontend || $estLocal) {
         header("Access-Control-Allow-Origin: $origin");
         header('Access-Control-Allow-Credentials: true');
         header('Vary: Origin');
+    } elseif (($_SERVER['REQUEST_METHOD'] ?? '') !== 'OPTIONS') {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'erreur' => 'Origine non autorisée (CORS).']);
+        exit;
     }
 }
 
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token');
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     http_response_code(204);
@@ -35,4 +40,30 @@ if ($isHttps) {
     ini_set('session.cookie_samesite', 'None');
     ini_set('session.cookie_secure', '1');
     ini_set('session.cookie_httponly', '1');
+}
+
+function demarrerSessionSecurisee(): void {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+}
+
+function getCsrfToken(): string {
+    demarrerSessionSecurisee();
+    return $_SESSION['csrf_token'];
+}
+
+function verifierCsrf(): void {
+    demarrerSessionSecurisee();
+    $sessionToken = $_SESSION['csrf_token'] ?? '';
+    $clientToken  = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');
+    if ($sessionToken === '' || !is_string($clientToken) || !hash_equals($sessionToken, $clientToken)) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'erreur' => 'Jeton CSRF invalide ou manquant.']);
+        exit;
+    }
 }
