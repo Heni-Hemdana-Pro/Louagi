@@ -9,10 +9,15 @@ $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($origin !== '') {
     $frontendUrl = rtrim((string)(getenv('FRONTEND_URL') ?: 'https://louagi.netlify.app'), '/');
     $estRender   = (getenv('RENDER') !== false);
-    $estLocal    = !$estRender && (bool)preg_match('/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i', $origin);
-    $estFrontend = (strcasecmp($origin, $frontendUrl) === 0);
+    $originHost  = strtolower((string)(parse_url($origin, PHP_URL_HOST) ?? ''));
+    $serverHost  = strtolower((string)preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? ''));
 
-    if ($estFrontend || $estLocal) {
+    $estMemeOrigine = ($originHost !== '' && $serverHost !== '' && $originHost === $serverHost);
+    $estLocal       = !$estRender && (bool)preg_match('/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i', $origin);
+    $estLouagiNet   = (bool)preg_match('/^https:\/\/(louagi|[a-z0-9-]+--louagi)\.netlify\.app$/i', $origin);
+    $estFrontend    = ($estLouagiNet || strcasecmp($origin, $frontendUrl) === 0);
+
+    if ($estMemeOrigine || $estFrontend || $estLocal) {
         header("Access-Control-Allow-Origin: $origin");
         header('Access-Control-Allow-Credentials: true');
         header('Vary: Origin');
